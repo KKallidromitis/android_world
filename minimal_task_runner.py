@@ -30,6 +30,7 @@ from absl import logging
 from android_world import registry
 from android_world.agents import infer
 from android_world.agents import t3a
+from android_world.agents import m3a_with_wm
 from android_world.env import env_launcher
 from android_world.task_evals import task_eval
 
@@ -106,8 +107,9 @@ def _main() -> None:
   task.initialize_task(env)
   wrapper = infer.Gpt4Wrapper('gpt-4-turbo-2024-04-09')
   wrapper = infer.LoggingWrapper(wrapper,logdir='./logs')
-  agent = t3a.T3A(env, wrapper) # 'gpt-4-turbo-2024-04-09'
-
+  #agent = t3a.T3A(env, wrapper) # 'gpt-4-turbo-2024-04-09'
+  wrapper.set_task('default')
+  agent = m3a_with_wm.M3AWithWM(env, wrapper)
   print('Goal: ' + str(task.goal))
   is_done = False
   for _ in range(int(task.complexity * 10)):

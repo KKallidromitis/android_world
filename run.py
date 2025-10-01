@@ -33,6 +33,7 @@ from android_world.agents import base_agent
 from android_world.agents import human_agent
 from android_world.agents import infer
 from android_world.agents import m3a
+from android_world.agents import m3a_with_wm
 from android_world.agents import random_agent
 from android_world.agents import seeact
 from android_world.agents import t3a
@@ -162,6 +163,10 @@ def _get_agent(
   elif _AGENT_NAME.value == 'random_agent':
     agent = random_agent.RandomAgent(env)
   # Gemini.
+  elif _AGENT_NAME.value == 'm3a_with_wm_gemini_gcp':
+    agent = m3a_with_wm.M3AWithWM(
+        env, infer.GeminiGcpWrapper(model_name='gemini-1.5-pro-latest')
+    )
   elif _AGENT_NAME.value == 'm3a_gemini_gcp':
     agent = m3a.M3A(
         env, infer.GeminiGcpWrapper(model_name='gemini-1.5-pro-latest')
@@ -180,6 +185,9 @@ def _get_agent(
   elif _AGENT_NAME.value == 'm3a_gpt4o-mini': # test
     wrapper = infer.LoggingWrapper(infer.Gpt4Wrapper('gpt-4o-mini'),logdir='./logs')
     agent = m3a.M3A(env, wrapper)
+  elif _AGENT_NAME.value == 'mm3a_with_wm_gpt4o-mini': # test
+    wrapper = infer.LoggingWrapper(infer.Gpt4Wrapper('gpt-4o-mini'),logdir='./logs')
+    agent = m3a_with_wm.M3AWithWM(env, wrapper)
   # SeeAct.
   elif _AGENT_NAME.value == 'seeact':
     agent = seeact.SeeAct(env)
