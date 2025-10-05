@@ -39,6 +39,9 @@ from android_world.agents import t3a
 from android_world.env import env_launcher
 from android_world.env import interface
 
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
 logging.set_verbosity(logging.WARNING)
 
 os.environ['GRPC_VERBOSITY'] = 'ERROR'  # Only show errors
@@ -122,7 +125,7 @@ _CHECKPOINT_DIR = flags.DEFINE_string(
 )
 _OUTPUT_PATH = flags.DEFINE_string(
     'output_path',
-    os.path.expanduser('~/android_world/runs'),
+    os.path.join(os.path.dirname(__file__), 'runs'),
     'The path to save results to if not resuming from a checkpoint is not'
     ' provided.',
 )
@@ -157,28 +160,41 @@ def _get_agent(
   """Gets agent."""
   print('Initializing agent...')
   agent = None
+  
+  pst_tz = ZoneInfo("America/Los_Angeles")
+  timestamp = datetime.now(pst_tz).strftime("%m_%d_%H_%S")
+
+
   if _AGENT_NAME.value == 'human_agent':
     agent = human_agent.HumanAgent(env)
   elif _AGENT_NAME.value == 'random_agent':
     agent = random_agent.RandomAgent(env)
   # Gemini.
   elif _AGENT_NAME.value == 'm3a_gemini_gcp':
+    wrapper = infer.LoggingWrapper(infer.GeminiGcpWrapper(model_name='gemini-2.5-pro'),
+                                   logdir=f'./logs/{_AGENT_NAME.value}/{timestamp}/')
+    
     agent = m3a.M3A(
-        env, infer.GeminiGcpWrapper(model_name='gemini-1.5-pro-latest')
+        env, wrapper
     )
   elif _AGENT_NAME.value == 't3a_gemini_gcp':
+    wrapper = infer.LoggingWrapper(infer.GeminiGcpWrapper(model_name='gemini-2.5-pro'),
+                                    logdir=f'./logs/{_AGENT_NAME.value}/{timestamp}/')
     agent = t3a.T3A(
-        env, infer.GeminiGcpWrapper(model_name='gemini-1.5-pro-latest')
+        env, wrapper
     )
   # GPT.
   elif _AGENT_NAME.value == 't3a_gpt4':
-    wrapper = infer.LoggingWrapper(infer.Gpt4Wrapper('gpt-4-turbo-2024-04-09'),logdir='./logs')
+    wrapper = infer.LoggingWrapper(infer.Gpt4Wrapper('gpt-4-turbo-2024-04-09'),
+                                  logdir=f'./logs/{_AGENT_NAME.value}/{timestamp}/')
     agent = t3a.T3A(env,wrapper)
   elif _AGENT_NAME.value == 'm3a_gpt4v':
-    wrapper = infer.LoggingWrapper(infer.Gpt4Wrapper('gpt-4-turbo-2024-04-09'),logdir='./logs')
+    wrapper = infer.LoggingWrapper(infer.Gpt4Wrapper('gpt-4-turbo-2024-04-09'),
+                                   logdir=f'./logs/{_AGENT_NAME.value}/{timestamp}/')
     agent = m3a.M3A(env, wrapper)
   elif _AGENT_NAME.value == 'm3a_gpt4o-mini': # test
-    wrapper = infer.LoggingWrapper(infer.Gpt4Wrapper('gpt-4o-mini'),logdir='./logs')
+    wrapper = infer.LoggingWrapper(infer.Gpt4Wrapper('gpt-4o-mini'),
+                                   logdir=f'./logs/{_AGENT_NAME.value}/{timestamp}/')
     agent = m3a.M3A(env, wrapper)
   # SeeAct.
   elif _AGENT_NAME.value == 'seeact':
@@ -229,8 +245,9 @@ def _main() -> None:
   if _CHECKPOINT_DIR.value:
     checkpoint_dir = _CHECKPOINT_DIR.value
   else:
-    checkpoint_dir = checkpointer_lib.create_run_directory(_OUTPUT_PATH.value)
-
+    output_dirname = f'{_OUTPUT_PATH.value}/{_AGENT_NAME.value}'
+    checkpoint_dir = checkpointer_lib.create_run_directory(output_dirname)
+    
   print(
       f'Starting eval with agent {_AGENT_NAME.value} and writing to'
       f' {checkpoint_dir}'

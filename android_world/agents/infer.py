@@ -29,6 +29,7 @@ from google.generativeai.types import safety_types
 import numpy as np
 from PIL import Image
 import requests
+import vertexai
 
 
 ERROR_CALLING_LLM = 'Error calling LLM'
@@ -113,9 +114,15 @@ class GeminiGcpWrapper(LlmWrapper, MultimodalLlmWrapper):
       enable_safety_checks: bool = True,
   ):
     if 'GCP_API_KEY' not in os.environ:
-      raise RuntimeError('GCP API key not set.')
-    genai.configure(api_key=os.environ['GCP_API_KEY'])
-    self.llm = genai.GenerativeModel(
+      raise RuntimeError('GCP API key not set as env var.')
+    if 'GCP_PROJ_ID' not in os.environ:
+      raise RuntimeError('GCP Project ID not set as env var.') 
+    
+    # Switching to vertex
+    vertexai.init(project=os.environ['GCP_PROJ_ID'], 
+                  location='global')
+    # genai.configure(api_key=os.environ['GCP_API_KEY'])
+    self.llm = vertexai.GenerativeModel(
         model_name,
         safety_settings=None
         if enable_safety_checks
